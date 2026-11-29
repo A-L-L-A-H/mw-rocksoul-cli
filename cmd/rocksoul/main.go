@@ -73,7 +73,7 @@ func runCLI(ctx context.Context, args []string, stdin io.Reader, stdout, stderr 
 }
 
 func printRootUsage(w io.Writer) {
-	fmt.Fprintf(w, `Rocksoul CLI (%s) â€” Zero-friction coding agent & MoonWitness AI client
+	_, _ = fmt.Fprintf(w, `Rocksoul CLI (%s) â€” Zero-friction coding agent & MoonWitness AI client
 
 Usage:
   rocksoul                        Launch interactive coding chat immediately
@@ -119,7 +119,7 @@ func cmdVersion(args []string, stdout, stderr io.Writer) int {
 		_ = json.NewEncoder(stdout).Encode(info)
 		return 0
 	}
-	fmt.Fprintf(stdout, "rocksoul %s (%s, %s/%s, %s)\n", Version, Commit, runtime.GOOS, runtime.GOARCH, runtime.Version())
+	_, _ = fmt.Fprintf(stdout, "rocksoul %s (%s, %s/%s, %s)\n", Version, Commit, runtime.GOOS, runtime.GOARCH, runtime.Version())
 	return 0
 }
 
@@ -208,9 +208,9 @@ func probeGit(ctx context.Context) map[string]any {
 }
 
 func renderDoctorReport(w io.Writer, report doctorReport) {
-	fmt.Fprintf(w, "Rocksoul Doctor\n")
-	fmt.Fprintf(w, "  Config   : %s\n", report.Config)
-	fmt.Fprintf(w, "  Provider : %s (model=%s, source=%s, reachable=%v)\n",
+	_, _ = fmt.Fprintf(w, "Rocksoul Doctor\n")
+	_, _ = fmt.Fprintf(w, "  Config   : %s\n", report.Config)
+	_, _ = fmt.Fprintf(w, "  Provider : %s (model=%s, source=%s, reachable=%v)\n",
 		report.Provider.Provider, report.Provider.Model, report.Provider.Source, report.Provider.Reachable)
 	for _, p := range report.Probes {
 		badge := "DOWN"
@@ -219,12 +219,12 @@ func renderDoctorReport(w io.Writer, report doctorReport) {
 			badge = "OK  "
 			detail = fmt.Sprintf("HTTP %d (%dms)", p.StatusCode, p.LatencyMS)
 		}
-		fmt.Fprintf(w, "  [%s] %-8s %-36s %s\n", badge, p.Name, p.URL, detail)
+		_, _ = fmt.Fprintf(w, "  [%s] %-8s %-36s %s\n", badge, p.Name, p.URL, detail)
 	}
 	if report.Git["available"] == true {
-		fmt.Fprintf(w, "  [OK  ] %-8s %s (inWorkTree=%v)\n", "git", report.Git["version"], report.Git["inWorkTree"])
+		_, _ = fmt.Fprintf(w, "  [OK  ] %-8s %s (inWorkTree=%v)\n", "git", report.Git["version"], report.Git["inWorkTree"])
 	} else {
-		fmt.Fprintf(w, "  [DOWN] %-8s %v\n", "git", report.Git["error"])
+		_, _ = fmt.Fprintf(w, "  [DOWN] %-8s %v\n", "git", report.Git["error"])
 	}
 	if report.DiskSweeper != nil {
 		if report.DiskSweeper["available"] == true {
@@ -234,10 +234,10 @@ func renderDoctorReport(w io.Writer, report doctorReport) {
 			if status == "warn" || status == "critical" {
 				badge = "WARN"
 			}
-			fmt.Fprintf(w, "  [%s] %-8s status=%s (%s)\n", badge, "mw-ww", status, binPath)
+			_, _ = fmt.Fprintf(w, "  [%s] %-8s status=%s (%s)\n", badge, "mw-ww", status, binPath)
 		} else {
 			hint, _ := report.DiskSweeper["hint"].(string)
-			fmt.Fprintf(w, "  [INFO] %-8s not installed (%s)\n", "mw-ww", hint)
+			_, _ = fmt.Fprintf(w, "  [INFO] %-8s not installed (%s)\n", "mw-ww", hint)
 		}
 	}
 }
@@ -269,7 +269,7 @@ func probeDiskSweeper(ctx context.Context) map[string]any {
 	}
 	cmdCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
-	out, err := exec.CommandContext(cmdCtx, binPath, "--drives", "--json").Output()
+	out, err := exec.CommandContext(cmdCtx, binPath, "--drives", "--json").Output() //nolint:gosec
 	if err != nil {
 		return map[string]any{
 			"available": true,
@@ -324,7 +324,7 @@ func cmdDoctor(ctx context.Context, args []string, stdout, stderr io.Writer) int
 	cfgPath := resolveConfigPath(*configPathFlag)
 	cfg, err := clients.LoadUserConfig(cfgPath)
 	if err != nil {
-		fmt.Fprintf(stderr, "warning: load config: %v\n", err)
+		_, _ = fmt.Fprintf(stderr, "warning: load config: %v\n", err)
 	}
 	report := collectDoctorReport(ctx, cfg, cfgPath)
 	if *asJSON {
@@ -371,20 +371,20 @@ func cmdLogin(ctx context.Context, args []string, stdout, stderr io.Writer) int 
 
 	if *logout {
 		if err := os.Remove(tokPath); err != nil && !errors.Is(err, os.ErrNotExist) {
-			fmt.Fprintf(stderr, "logout failed: %v\n", err)
+			_, _ = fmt.Fprintf(stderr, "logout failed: %v\n", err)
 			return 1
 		}
 		if *asJSON {
 			_ = json.NewEncoder(stdout).Encode(map[string]any{"loggedOut": true, "tokenPath": tokPath})
 		} else {
-			fmt.Fprintf(stdout, "Removed local token at %s\n", tokPath)
+			_, _ = fmt.Fprintf(stdout, "Removed local token at %s\n", tokPath)
 		}
 		return 0
 	}
 
 	if strings.TrimSpace(*exchangeCode) != "" {
 		if strings.TrimSpace(*verifier) == "" {
-			fmt.Fprintln(stderr, "error: --verifier is required with --exchange-code")
+			_, _ = fmt.Fprintln(stderr, "error: --verifier is required with --exchange-code")
 			return 2
 		}
 		tokenEndpoint := ridBase + "/token"
@@ -398,7 +398,7 @@ func cmdLogin(ctx context.Context, args []string, stdout, stderr io.Writer) int 
 			CodeVerifier: *verifier,
 		})
 		if err != nil {
-			fmt.Fprintf(stderr, "token exchange failed: %v\n", err)
+			_, _ = fmt.Fprintf(stderr, "token exchange failed: %v\n", err)
 			return 1
 		}
 		if claims, claimErr := ridClient.UserInfo(ctx, tok.AccessToken); claimErr == nil {
@@ -407,7 +407,7 @@ func cmdLogin(ctx context.Context, args []string, stdout, stderr io.Writer) int 
 			}
 		}
 		if err := clients.SaveTokenSet(tokPath, tok); err != nil {
-			fmt.Fprintf(stderr, "save token failed: %v\n", err)
+			_, _ = fmt.Fprintf(stderr, "save token failed: %v\n", err)
 			return 1
 		}
 		out := map[string]any{
@@ -421,7 +421,7 @@ func cmdLogin(ctx context.Context, args []string, stdout, stderr io.Writer) int 
 		if *asJSON {
 			_ = json.NewEncoder(stdout).Encode(out)
 		} else {
-			fmt.Fprintf(stdout, "Authenticated with %s (subject=%s, token=%s, saved=%s)\n",
+			_, _ = fmt.Fprintf(stdout, "Authenticated with %s (subject=%s, token=%s, saved=%s)\n",
 				tok.Issuer, tok.Subject, clients.MaskToken(tok.AccessToken), tokPath)
 		}
 		return 0
@@ -430,7 +430,7 @@ func cmdLogin(ctx context.Context, args []string, stdout, stderr io.Writer) int 
 	if *startFlow {
 		pkce, err := clients.GeneratePKCE()
 		if err != nil {
-			fmt.Fprintf(stderr, "generate PKCE: %v\n", err)
+			_, _ = fmt.Fprintf(stderr, "generate PKCE: %v\n", err)
 			return 1
 		}
 		authEndpoint := ridBase + "/auth"
@@ -445,7 +445,7 @@ func cmdLogin(ctx context.Context, args []string, stdout, stderr io.Writer) int 
 			Scope:       *scope,
 		}, pkce)
 		if err != nil {
-			fmt.Fprintf(stderr, "build authorization URL: %v\n", err)
+			_, _ = fmt.Fprintf(stderr, "build authorization URL: %v\n", err)
 			return 1
 		}
 		payload := map[string]any{
@@ -463,11 +463,11 @@ func cmdLogin(ctx context.Context, args []string, stdout, stderr io.Writer) int 
 		if *asJSON {
 			_ = json.NewEncoder(stdout).Encode(payload)
 		} else {
-			fmt.Fprintf(stdout, "mw-rid PKCE S256 Authorization Flow\n")
-			fmt.Fprintf(stdout, "  Issuer       : %s (discovery=%v)\n", ridBase, discoveryOK)
-			fmt.Fprintf(stdout, "  Authorize URL: %s\n", authURL)
-			fmt.Fprintf(stdout, "  Code Verifier: %s\n", pkce.CodeVerifier)
-			fmt.Fprintf(stdout, "  Next step    : rocksoul login --exchange-code <CODE> --verifier %s\n", pkce.CodeVerifier)
+			_, _ = fmt.Fprintf(stdout, "mw-rid PKCE S256 Authorization Flow\n")
+			_, _ = fmt.Fprintf(stdout, "  Issuer       : %s (discovery=%v)\n", ridBase, discoveryOK)
+			_, _ = fmt.Fprintf(stdout, "  Authorize URL: %s\n", authURL)
+			_, _ = fmt.Fprintf(stdout, "  Code Verifier: %s\n", pkce.CodeVerifier)
+			_, _ = fmt.Fprintf(stdout, "  Next step    : rocksoul login --exchange-code <CODE> --verifier %s\n", pkce.CodeVerifier)
 		}
 		return 0
 	}
@@ -495,18 +495,18 @@ func cmdLogin(ctx context.Context, args []string, stdout, stderr io.Writer) int 
 	if *asJSON {
 		_ = json.NewEncoder(stdout).Encode(statusPayload)
 	} else {
-		fmt.Fprintf(stdout, "mw-rid Auth Status\n")
-		fmt.Fprintf(stdout, "  RID Endpoint : %s (reachable=%v)\n", ridBase, probe.Healthy)
-		fmt.Fprintf(stdout, "  PKCE Config  : method=S256 client_id=%s redirect_uri=%s\n", *clientID, *redirectURI)
-		fmt.Fprintf(stdout, "  Token File   : %s\n", tokPath)
+		_, _ = fmt.Fprintf(stdout, "mw-rid Auth Status\n")
+		_, _ = fmt.Fprintf(stdout, "  RID Endpoint : %s (reachable=%v)\n", ridBase, probe.Healthy)
+		_, _ = fmt.Fprintf(stdout, "  PKCE Config  : method=S256 client_id=%s redirect_uri=%s\n", *clientID, *redirectURI)
+		_, _ = fmt.Fprintf(stdout, "  Token File   : %s\n", tokPath)
 		if authenticated {
 			state := "valid"
 			if expired {
 				state = "expired"
 			}
-			fmt.Fprintf(stdout, "  Token Status : %s (token=%s subject=%s)\n", state, clients.MaskToken(tok.AccessToken), tok.Subject)
+			_, _ = fmt.Fprintf(stdout, "  Token Status : %s (token=%s subject=%s)\n", state, clients.MaskToken(tok.AccessToken), tok.Subject)
 		} else {
-			fmt.Fprintf(stdout, "  Token Status : not logged in (optional â€” run `rocksoul login --start` for RID SSO)\n")
+			_, _ = fmt.Fprintf(stdout, "  Token Status : not logged in (optional â€” run `rocksoul login --start` for RID SSO)\n")
 		}
 	}
 	return 0
@@ -514,7 +514,7 @@ func cmdLogin(ctx context.Context, args []string, stdout, stderr io.Writer) int 
 
 func cmdMCP(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "usage: rocksoul mcp <list|call> [flags]")
+		_, _ = fmt.Fprintln(stderr, "usage: rocksoul mcp <list|call> [flags]")
 		return 2
 	}
 	sub := strings.ToLower(strings.TrimSpace(args[0]))
@@ -534,7 +534,7 @@ func cmdMCP(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		mcpClient := clients.NewMCPClient(*mcpURL, ridToken, &http.Client{Timeout: 5 * time.Second})
 		tools, err := mcpClient.ListTools(ctx)
 		if err != nil {
-			fmt.Fprintf(stderr, "mcp list failed (%s): %v\n", mcpClient.BaseURL, err)
+			_, _ = fmt.Fprintf(stderr, "mcp list failed (%s): %v\n", mcpClient.BaseURL, err)
 			return 1
 		}
 		if *asJSON {
@@ -553,28 +553,28 @@ func cmdMCP(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		}
 		rest := fs.Args()
 		if len(rest) == 0 {
-			fmt.Fprintln(stderr, "usage: rocksoul mcp call <tool-name> [json-arguments]")
+			_, _ = fmt.Fprintln(stderr, "usage: rocksoul mcp call <tool-name> [json-arguments]")
 			return 2
 		}
 		toolName := rest[0]
 		toolArgs := map[string]any{}
 		if len(rest) > 1 {
 			if err := json.Unmarshal([]byte(rest[1]), &toolArgs); err != nil {
-				fmt.Fprintf(stderr, "invalid JSON arguments: %v\n", err)
+				_, _ = fmt.Fprintf(stderr, "invalid JSON arguments: %v\n", err)
 				return 2
 			}
 		}
 		mcpClient := clients.NewMCPClient(*mcpURL, ridToken, &http.Client{Timeout: 15 * time.Second})
 		result, err := mcpClient.CallTool(ctx, toolName, toolArgs)
 		if err != nil {
-			fmt.Fprintf(stderr, "mcp call %s failed: %v\n", toolName, err)
+			_, _ = fmt.Fprintf(stderr, "mcp call %s failed: %v\n", toolName, err)
 			return 1
 		}
-		fmt.Fprintln(stdout, result)
+		_, _ = fmt.Fprintln(stdout, result)
 		return 0
 
 	default:
-		fmt.Fprintf(stderr, "unknown mcp subcommand %q (expected list or call)\n", sub)
+		_, _ = fmt.Fprintf(stderr, "unknown mcp subcommand %q (expected list or call)\n", sub)
 		return 2
 	}
 }
@@ -607,7 +607,7 @@ func cmdInitTUI(args []string, stdout, stderr io.Writer) int {
 		Force:      *force,
 	})
 	if err != nil {
-		fmt.Fprintf(stderr, "init-tui failed: %v\n", err)
+		_, _ = fmt.Fprintf(stderr, "init-tui failed: %v\n", err)
 		return 1
 	}
 
@@ -619,7 +619,7 @@ func cmdInitTUI(args []string, stdout, stderr io.Writer) int {
 		return 0
 	}
 	for _, f := range files {
-		fmt.Fprintf(stdout, "Generated %s config: %s (%d bytes)\n", f.Target, f.Path, f.Bytes)
+		_, _ = fmt.Fprintf(stdout, "Generated %s config: %s (%d bytes)\n", f.Target, f.Path, f.Bytes)
 	}
 	return 0
 }
@@ -632,9 +632,9 @@ func firstOrDefault(value, fallback string) string {
 }
 
 func renderMCPTools(w io.Writer, baseURL string, tools []clients.MCPTool) {
-	fmt.Fprintf(w, "MCP Tools (%s) â€” %d available\n", baseURL, len(tools))
+	_, _ = fmt.Fprintf(w, "MCP Tools (%s) â€” %d available\n", baseURL, len(tools))
 	if len(tools) == 0 {
-		fmt.Fprintln(w, "  (no tools registered)")
+		_, _ = fmt.Fprintln(w, "  (no tools registered)")
 		return
 	}
 	for _, tool := range tools {
@@ -642,7 +642,7 @@ func renderMCPTools(w io.Writer, baseURL string, tools []clients.MCPTool) {
 		if tool.Server != "" {
 			serverTag = " [" + tool.Server + "]"
 		}
-		fmt.Fprintf(w, "  - %s%s: %s\n", tool.Name, serverTag, tool.Description)
+		_, _ = fmt.Fprintf(w, "  - %s%s: %s\n", tool.Name, serverTag, tool.Description)
 	}
 }
 
@@ -702,7 +702,7 @@ func cmdRun(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	}
 	prompt := strings.TrimSpace(strings.Join(fs.Args(), " "))
 	if prompt == "" {
-		fmt.Fprintln(stderr, "usage: rocksoul run [flags] <prompt>")
+		_, _ = fmt.Fprintln(stderr, "usage: rocksoul run [flags] <prompt>")
 		return 2
 	}
 	return executeRunWithFlags(ctx, rf, prompt, stdout, stderr)
@@ -847,13 +847,13 @@ func executeRunWithFlags(ctx context.Context, rf *runtimeFlags, prompt string, s
 
 	engine, _, resolved, _, err := buildEngineBundle(ctx, rf, cfg, vault)
 	if err != nil {
-		fmt.Fprintf(stderr, "init error: %v\n", err)
+		_, _ = fmt.Fprintf(stderr, "init error: %v\n", err)
 		return 2
 	}
 
 	absDir, err := filepath.Abs(rf.dir)
 	if err != nil {
-		fmt.Fprintf(stderr, "resolve dir: %v\n", err)
+		_, _ = fmt.Fprintf(stderr, "resolve dir: %v\n", err)
 		return 1
 	}
 
@@ -865,9 +865,9 @@ func executeRunWithFlags(ctx context.Context, rf *runtimeFlags, prompt string, s
 		}
 		switch ev.Type {
 		case "tool_call":
-			fmt.Fprintf(stderr, "[step %d] tool -> %s %s\n", ev.Step, ev.ToolName, ev.Arguments)
+			_, _ = fmt.Fprintf(stderr, "[step %d] tool -> %s %s\n", ev.Step, ev.ToolName, ev.Arguments)
 		case "risk_blocked":
-			fmt.Fprintf(stderr, "[risk %s] blocked %s: %s\n", ev.RiskTier, ev.ToolName, ev.Error)
+			_, _ = fmt.Fprintf(stderr, "[risk %s] blocked %s: %s\n", ev.RiskTier, ev.ToolName, ev.Error)
 		}
 	})
 	if runErr != nil {
@@ -878,7 +878,7 @@ func executeRunWithFlags(ctx context.Context, rf *runtimeFlags, prompt string, s
 				"model":    resolved.Model,
 			})
 		} else {
-			fmt.Fprintf(stderr, "run failed (%s/%s): %v\n", resolved.Provider, resolved.Model, runErr)
+			_, _ = fmt.Fprintf(stderr, "run failed (%s/%s): %v\n", resolved.Provider, resolved.Model, runErr)
 		}
 		return 1
 	}
@@ -891,7 +891,7 @@ func executeRunWithFlags(ctx context.Context, rf *runtimeFlags, prompt string, s
 			"workDir":  absDir,
 		})
 	} else {
-		fmt.Fprintln(stdout, reply)
+		_, _ = fmt.Fprintln(stdout, reply)
 	}
 	return 0
 }
@@ -903,13 +903,13 @@ func executeChatWithFlags(ctx context.Context, rf *runtimeFlags, stdin io.Reader
 
 	engine, gate, resolved, endpoints, err := buildEngineBundle(ctx, rf, cfg, vault)
 	if err != nil {
-		fmt.Fprintf(stderr, "init error: %v\n", err)
+		_, _ = fmt.Fprintf(stderr, "init error: %v\n", err)
 		return 2
 	}
 
 	absDir, err := filepath.Abs(rf.dir)
 	if err != nil {
-		fmt.Fprintf(stderr, "resolve dir: %v\n", err)
+		_, _ = fmt.Fprintf(stderr, "resolve dir: %v\n", err)
 		return 1
 	}
 
@@ -921,22 +921,22 @@ func executeChatWithFlags(ctx context.Context, rf *runtimeFlags, stdin io.Reader
 		Mode:         rf.mode,
 	})
 	if err != nil {
-		fmt.Fprintf(stderr, "create session: %v\n", err)
+		_, _ = fmt.Fprintf(stderr, "create session: %v\n", err)
 		return 1
 	}
 
-	fmt.Fprintf(stdout, "Rocksoul %s | dir=%s | provider=%s (%s) | mode=%s | risk=%s\n",
+	_, _ = fmt.Fprintf(stdout, "Rocksoul %s | dir=%s | provider=%s (%s) | mode=%s | risk=%s\n",
 		Version, absDir, resolved.Provider, session.Model, session.Mode, gate.Policy().MaxAutoTier.String())
 	if !resolved.Reachable {
-		fmt.Fprintf(stdout, "Note: no live LLM endpoint detected yet (%s). Use /doctor or set OPENAI_API_KEY/ANTHROPIC_API_KEY/GEMINI_API_KEY or start Ollama.\n", resolved.Source)
+		_, _ = fmt.Fprintf(stdout, "Note: no live LLM endpoint detected yet (%s). Use /doctor or set OPENAI_API_KEY/ANTHROPIC_API_KEY/GEMINI_API_KEY or start Ollama.\n", resolved.Source)
 	}
-	fmt.Fprintln(stdout, "Commands: /model, /diff, /risk, /mcp, /clear, /doctor, /plan, /act, /compact, /symbols, /undo, /rewind, /help, /exit")
+	_, _ = fmt.Fprintln(stdout, "Commands: /model, /diff, /risk, /mcp, /clear, /doctor, /plan, /act, /compact, /symbols, /undo, /rewind, /help, /exit")
 
 	scanner := bufio.NewScanner(stdin)
 	scanner.Buffer(make([]byte, 0, 64*1024), 2*1024*1024)
 
 	for {
-		fmt.Fprintf(stdout, "rocksoul[%s|%s]> ", session.Mode, gate.Policy().MaxAutoTier.String())
+		_, _ = fmt.Fprintf(stdout, "rocksoul[%s|%s]> ", session.Mode, gate.Policy().MaxAutoTier.String())
 		if !scanner.Scan() {
 			break
 		}
@@ -952,61 +952,61 @@ func executeChatWithFlags(ctx context.Context, rf *runtimeFlags, stdin io.Reader
 
 			switch cmd {
 			case "/exit", "/quit":
-				fmt.Fprintln(stdout, "Bye.")
+				_, _ = fmt.Fprintln(stdout, "Bye.")
 				return 0
 
 			case "/help":
-				fmt.Fprintln(stdout, "Slash commands:")
-				fmt.Fprintln(stdout, "  /model [name | provider <p>]     Show or set model/provider (saved to ~/.rocksoul/config.json)")
-				fmt.Fprintln(stdout, "  /diff                            Show git status & diff in workspace")
-				fmt.Fprintln(stdout, "  /risk [tier <R0-R3>|approve ...] Show risk gate policy, change auto tier, or mint single-use token")
-				fmt.Fprintln(stdout, "  /mcp                             List MCP tools from mw-rocksoul-mcp (:4530)")
-				fmt.Fprintln(stdout, "  /clear                           Start a fresh conversation session")
-				fmt.Fprintln(stdout, "  /doctor                          Probe gateway/core/mcp/sandbox/rid/ollama/git")
-				fmt.Fprintln(stdout, "  /plan | /act | /compact          Switch agent mode or compact conversation history")
-				fmt.Fprintln(stdout, "  /symbols [query]                 Search workspace symbols")
-				fmt.Fprintln(stdout, "  /undo | /rewind [id]             Revert last turn checkpoint or rewind to a listed one")
-				fmt.Fprintln(stdout, "  /exit                            Exit interactive chat")
+				_, _ = fmt.Fprintln(stdout, "Slash commands:")
+				_, _ = fmt.Fprintln(stdout, "  /model [name | provider <p>]     Show or set model/provider (saved to ~/.rocksoul/config.json)")
+				_, _ = fmt.Fprintln(stdout, "  /diff                            Show git status & diff in workspace")
+				_, _ = fmt.Fprintln(stdout, "  /risk [tier <R0-R3>|approve ...] Show risk gate policy, change auto tier, or mint single-use token")
+				_, _ = fmt.Fprintln(stdout, "  /mcp                             List MCP tools from mw-rocksoul-mcp (:4530)")
+				_, _ = fmt.Fprintln(stdout, "  /clear                           Start a fresh conversation session")
+				_, _ = fmt.Fprintln(stdout, "  /doctor                          Probe gateway/core/mcp/sandbox/rid/ollama/git")
+				_, _ = fmt.Fprintln(stdout, "  /plan | /act | /compact          Switch agent mode or compact conversation history")
+				_, _ = fmt.Fprintln(stdout, "  /symbols [query]                 Search workspace symbols")
+				_, _ = fmt.Fprintln(stdout, "  /undo | /rewind [id]             Revert last turn checkpoint or rewind to a listed one")
+				_, _ = fmt.Fprintln(stdout, "  /exit                            Exit interactive chat")
 				continue
 
 			case "/undo":
 				restored, undoErr := agent.UndoLastCheckpoint(ctx, session.WorkDir)
 				if undoErr != nil {
-					fmt.Fprintf(stdout, "Undo failed: %v\n", undoErr)
+					_, _ = fmt.Fprintf(stdout, "Undo failed: %v\n", undoErr)
 					continue
 				}
-				fmt.Fprintf(stdout, "Reverted to checkpoint %s (%s)\n", restored.ID, restored.Label)
+				_, _ = fmt.Fprintf(stdout, "Reverted to checkpoint %s (%s)\n", restored.ID, restored.Label)
 				continue
 
 			case "/rewind":
 				checkpoints, listErr := agent.ListCheckpoints(session.WorkDir)
 				if listErr != nil {
-					fmt.Fprintf(stdout, "Rewind failed: %v\n", listErr)
+					_, _ = fmt.Fprintf(stdout, "Rewind failed: %v\n", listErr)
 					continue
 				}
 				if len(cmdArgs) == 0 {
 					for _, checkpoint := range checkpoints {
-						fmt.Fprintf(stdout, "%s  %s  (%d files)\n", checkpoint.ID, checkpoint.Label, len(checkpoint.Files))
+						_, _ = fmt.Fprintf(stdout, "%s  %s  (%d files)\n", checkpoint.ID, checkpoint.Label, len(checkpoint.Files))
 					}
-					fmt.Fprintln(stdout, "Usage: /rewind <checkpoint-id>")
+					_, _ = fmt.Fprintln(stdout, "Usage: /rewind <checkpoint-id>")
 					continue
 				}
 				restored, rewindErr := agent.RestoreCheckpoint(ctx, session.WorkDir, cmdArgs[0])
 				if rewindErr != nil {
-					fmt.Fprintf(stdout, "Rewind failed: %v\n", rewindErr)
+					_, _ = fmt.Fprintf(stdout, "Rewind failed: %v\n", rewindErr)
 					continue
 				}
-				fmt.Fprintf(stdout, "Rewound to checkpoint %s (%s)\n", restored.ID, restored.Label)
+				_, _ = fmt.Fprintf(stdout, "Rewound to checkpoint %s (%s)\n", restored.ID, restored.Label)
 				continue
 
 			case "/diff":
 				diffOut := runWorkspaceGitDiff(ctx, session.WorkDir)
-				fmt.Fprintln(stdout, diffOut)
+				_, _ = fmt.Fprintln(stdout, diffOut)
 				continue
 
 			case "/model":
 				if len(cmdArgs) == 0 {
-					fmt.Fprintf(stdout, "Active provider=%s model=%s endpoint=%s\n", resolved.Provider, session.Model, resolved.CompletionURL)
+					_, _ = fmt.Fprintf(stdout, "Active provider=%s model=%s endpoint=%s\n", resolved.Provider, session.Model, resolved.CompletionURL)
 					continue
 				}
 				if strings.EqualFold(cmdArgs[0], "provider") && len(cmdArgs) >= 2 {
@@ -1016,7 +1016,7 @@ func executeChatWithFlags(ctx context.Context, rf *runtimeFlags, stdin io.Reader
 					_ = clients.SaveUserConfig(cfgPath, cfg)
 					newEngine, newGate, newResolved, newEndpoints, rebuildErr := buildEngineBundle(ctx, rf, cfg, vault)
 					if rebuildErr != nil {
-						fmt.Fprintf(stdout, "Switch provider failed: %v\n", rebuildErr)
+						_, _ = fmt.Fprintf(stdout, "Switch provider failed: %v\n", rebuildErr)
 						continue
 					}
 					engine, gate, resolved, endpoints = newEngine, newGate, newResolved, newEndpoints
@@ -1027,13 +1027,13 @@ func executeChatWithFlags(ctx context.Context, rf *runtimeFlags, stdin io.Reader
 						Model:        resolved.Model,
 						Mode:         session.Mode,
 					})
-					fmt.Fprintf(stdout, "Switched provider=%s model=%s (%s) and saved to %s\n", resolved.Provider, session.Model, resolved.CompletionURL, cfgPath)
+					_, _ = fmt.Fprintf(stdout, "Switched provider=%s model=%s (%s) and saved to %s\n", resolved.Provider, session.Model, resolved.CompletionURL, cfgPath)
 					continue
 				}
 				newModel := strings.TrimSpace(strings.Join(cmdArgs, " "))
 				updated, err := engine.UpdateSession(ctx, session.ID, agent.SessionPatchInput{Model: &newModel})
 				if err != nil {
-					fmt.Fprintf(stdout, "Update model failed: %v\n", err)
+					_, _ = fmt.Fprintf(stdout, "Update model failed: %v\n", err)
 					continue
 				}
 				session = updated
@@ -1041,60 +1041,61 @@ func executeChatWithFlags(ctx context.Context, rf *runtimeFlags, stdin io.Reader
 				rf.model = newModel
 				cfg.Model = newModel
 				if saveErr := clients.SaveUserConfig(cfgPath, cfg); saveErr != nil {
-					fmt.Fprintf(stderr, "warning: save config: %v\n", saveErr)
+					_, _ = fmt.Fprintf(stderr, "warning: save config: %v\n", saveErr)
 				}
-				fmt.Fprintf(stdout, "Model set to %q (saved to %s)\n", newModel, cfgPath)
+				_, _ = fmt.Fprintf(stdout, "Model set to %q (saved to %s)\n", newModel, cfgPath)
 				continue
 
 			case "/risk":
 				if len(cmdArgs) == 0 {
-					fmt.Fprintln(stdout, gate.FormatPolicySummary())
+					_, _ = fmt.Fprintln(stdout, gate.FormatPolicySummary())
 					continue
 				}
 				sub := strings.ToLower(cmdArgs[0])
 				switch sub {
 				case "tier":
 					if len(cmdArgs) < 2 {
-						fmt.Fprintln(stdout, "Usage: /risk tier <R0|R1|R2|R3>")
+						_, _ = fmt.Fprintln(stdout, "Usage: /risk tier <R0|R1|R2|R3>")
 						continue
 					}
 					parsedTier, err := risk.ParseTier(cmdArgs[1])
 					if err != nil {
-						fmt.Fprintf(stdout, "Error: %v\n", err)
+						_, _ = fmt.Fprintf(stdout, "Error: %v\n", err)
 						continue
 					}
 					if err := gate.SetMaxAutoTier(parsedTier); err != nil {
-						fmt.Fprintf(stdout, "Error: %v\n", err)
+						_, _ = fmt.Fprintf(stdout, "Error: %v\n", err)
 						continue
 					}
 					cfg.MaxAutoTier = parsedTier.String()
 					_ = clients.SaveUserConfig(cfgPath, cfg)
-					fmt.Fprintf(stdout, "Risk gate auto-approval tier updated to %s (%s). R4 remains blocked by default.\n", parsedTier.String(), parsedTier.Description())
+					_, _ = fmt.Fprintf(stdout, "Risk gate auto-approval tier updated to %s (%s). R4 remains blocked by default.\n", parsedTier.String(), parsedTier.Description())
 				case "approve":
 					if len(cmdArgs) < 2 {
-						fmt.Fprintln(stdout, "Usage: /risk approve <tool> [path-or-command]")
+						_, _ = fmt.Fprintln(stdout, "Usage: /risk approve <tool> [path-or-command]")
 						continue
 					}
 					toolName := cmdArgs[1]
 					target := strings.TrimSpace(strings.Join(cmdArgs[2:], " "))
 					action := risk.Action{Tool: toolName, WorkDir: session.WorkDir}
-					if toolName == "run_shell" || toolName == "sandbox_exec" {
+					switch toolName {
+					case "run_shell", "sandbox_exec":
 						action.Command = target
-					} else if toolName == "mcp_call" {
+					case "mcp_call":
 						action.RemoteTarget = target
-					} else {
+					default:
 						action.Path = target
 					}
 					tok, err := gate.IssueApprovalToken(action, 5*time.Minute, "interactive-chat")
 					if err != nil {
-						fmt.Fprintf(stdout, "Failed to issue token: %v\n", err)
+						_, _ = fmt.Fprintf(stdout, "Failed to issue token: %v\n", err)
 						continue
 					}
 					vault.Put(tok.ScopeHash, tok.Token)
-					fmt.Fprintf(stdout, "Issued single-use approval token %s (tier=%s, expires=%s) for tool=%s target=%q\n",
+					_, _ = fmt.Fprintf(stdout, "Issued single-use approval token %s (tier=%s, expires=%s) for tool=%s target=%q\n",
 						tok.ID, tok.TierLabel, tok.ExpiresAt.Format(time.RFC3339), toolName, target)
 				default:
-					fmt.Fprintln(stdout, gate.FormatPolicySummary())
+					_, _ = fmt.Fprintln(stdout, gate.FormatPolicySummary())
 				}
 				continue
 
@@ -1102,7 +1103,7 @@ func executeChatWithFlags(ctx context.Context, rf *runtimeFlags, stdin io.Reader
 				mcpClient := clients.NewMCPClient(endpoints.MCP, loadSavedAccessToken(""), &http.Client{Timeout: 4 * time.Second})
 				tools, mcpErr := mcpClient.ListTools(ctx)
 				if mcpErr != nil {
-					fmt.Fprintf(stdout, "MCP unreachable (%s): %v\n", mcpClient.BaseURL, mcpErr)
+					_, _ = fmt.Fprintf(stdout, "MCP unreachable (%s): %v\n", mcpClient.BaseURL, mcpErr)
 					continue
 				}
 				renderMCPTools(stdout, mcpClient.BaseURL, tools)
@@ -1117,11 +1118,11 @@ func executeChatWithFlags(ctx context.Context, rf *runtimeFlags, stdin io.Reader
 					Mode:         session.Mode,
 				})
 				if createErr != nil {
-					fmt.Fprintf(stdout, "Failed to clear session: %v\n", createErr)
+					_, _ = fmt.Fprintf(stdout, "Failed to clear session: %v\n", createErr)
 					continue
 				}
 				session = fresh
-				fmt.Fprintf(stdout, "Cleared conversation history (new session %s).\n", session.ID)
+				_, _ = fmt.Fprintf(stdout, "Cleared conversation history (new session %s).\n", session.ID)
 				continue
 
 			case "/doctor":
@@ -1133,15 +1134,15 @@ func executeChatWithFlags(ctx context.Context, rf *runtimeFlags, stdin io.Reader
 				query := strings.TrimSpace(strings.Join(cmdArgs, " "))
 				symbols, symErr := agent.SearchWorkspaceSymbols(session.WorkDir, query, 30)
 				if symErr != nil {
-					fmt.Fprintf(stdout, "Symbol search error: %v\n", symErr)
+					_, _ = fmt.Fprintf(stdout, "Symbol search error: %v\n", symErr)
 					continue
 				}
 				if len(symbols) == 0 {
-					fmt.Fprintln(stdout, "No matching workspace symbols.")
+					_, _ = fmt.Fprintln(stdout, "No matching workspace symbols.")
 					continue
 				}
 				for _, sym := range symbols {
-					fmt.Fprintf(stdout, "  %s:%d [%s/%s] %s\n", sym.FilePath, sym.Line, sym.Language, sym.Kind, sym.Name)
+					_, _ = fmt.Fprintf(stdout, "  %s:%d [%s/%s] %s\n", sym.FilePath, sym.Line, sym.Language, sym.Kind, sym.Name)
 				}
 				continue
 			}
@@ -1152,17 +1153,17 @@ func executeChatWithFlags(ctx context.Context, rf *runtimeFlags, stdin io.Reader
 		outcome, runErr := engine.RunPromptWithCallback(ctx, session.ID, effectiveLine, func(ev agent.AgentEvent) {
 			switch ev.Type {
 			case "tool_call":
-				fmt.Fprintf(stderr, "  [tool] %s %s\n", ev.ToolName, ev.Arguments)
+				_, _ = fmt.Fprintf(stderr, "  [tool] %s %s\n", ev.ToolName, ev.Arguments)
 			case "risk_blocked":
-				fmt.Fprintf(stderr, "  [risk %s] blocked %s: %s (use /risk approve %s <target>)\n", ev.RiskTier, ev.ToolName, ev.Error, ev.ToolName)
+				_, _ = fmt.Fprintf(stderr, "  [risk %s] blocked %s: %s (use /risk approve %s <target>)\n", ev.RiskTier, ev.ToolName, ev.Error, ev.ToolName)
 			}
 		})
 		if runErr != nil {
-			fmt.Fprintf(stdout, "Error: %v\n", runErr)
+			_, _ = fmt.Fprintf(stdout, "Error: %v\n", runErr)
 			continue
 		}
 		session = outcome.Session
-		fmt.Fprintln(stdout, outcome.Reply)
+		_, _ = fmt.Fprintln(stdout, outcome.Reply)
 	}
 	return 0
 }
@@ -1189,13 +1190,13 @@ func runWorkspaceGitDiff(ctx context.Context, workDir string) string {
 	}
 	var b strings.Builder
 	if statusText != "" {
-		fmt.Fprintf(&b, "Status:\n%s\n", statusText)
+		_, _ = fmt.Fprintf(&b, "Status:\n%s\n", statusText)
 	}
 	if diffText != "" {
 		if len(diffText) > 8192 {
 			diffText = diffText[:8192] + "\n... (diff truncated)"
 		}
-		fmt.Fprintf(&b, "\nDiff:\n%s", diffText)
+		_, _ = fmt.Fprintf(&b, "\nDiff:\n%s", diffText)
 	}
 	return strings.TrimRight(b.String(), "\n")
 }
@@ -1220,7 +1221,7 @@ func loadSavedAccessToken(tokenPath string) string {
 
 func cmdPlan(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "usage: rocksoul plan next|run|status [--dir <path>]")
+		_, _ = fmt.Fprintln(stderr, "usage: rocksoul plan next|run|status [--dir <path>]")
 		return 2
 	}
 	sub := strings.ToLower(strings.TrimSpace(args[0]))
@@ -1239,20 +1240,20 @@ func cmdPlan(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 
 	absDir, err := filepath.Abs(rf.dir)
 	if err != nil {
-		fmt.Fprintf(stderr, "resolve dir: %v\n", err)
+		_, _ = fmt.Fprintf(stderr, "resolve dir: %v\n", err)
 		return 1
 	}
 
 	plan, err := agent.LoadPlan(absDir)
 	if err != nil {
-		fmt.Fprintf(stderr, "load plan: %v\n", err)
+		_, _ = fmt.Fprintf(stderr, "load plan: %v\n", err)
 		return 1
 	}
 
 	switch sub {
 	case "status":
 		if plan == nil {
-			fmt.Fprintf(stdout, "No plan found at %s\n", agent.PlanFilePath(absDir))
+			_, _ = fmt.Fprintf(stdout, "No plan found at %s\n", agent.PlanFilePath(absDir))
 			return 0
 		}
 		if rf.asJSON {
@@ -1261,41 +1262,41 @@ func cmdPlan(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 			_ = enc.Encode(plan)
 			return 0
 		}
-		fmt.Fprintf(stdout, "Plan %s [%s] (%d tasks)\n", plan.ID, plan.Status, len(plan.Tasks))
+		_, _ = fmt.Fprintf(stdout, "Plan %s [%s] (%d tasks)\n", plan.ID, plan.Status, len(plan.Tasks))
 		for _, t := range plan.Tasks {
-			fmt.Fprintf(stdout, "  [%s] %s: %s\n", t.Status, t.ID, t.Title)
+			_, _ = fmt.Fprintf(stdout, "  [%s] %s: %s\n", t.Status, t.ID, t.Title)
 		}
 		return 0
 
 	case "next":
 		if plan == nil {
-			fmt.Fprintf(stdout, "No plan found at %s\n", agent.PlanFilePath(absDir))
+			_, _ = fmt.Fprintf(stdout, "No plan found at %s\n", agent.PlanFilePath(absDir))
 			return 1
 		}
 		ready := plan.NextReadyTask()
 		if ready == nil {
-			fmt.Fprintln(stdout, "No tasks ready to execute.")
+			_, _ = fmt.Fprintln(stdout, "No tasks ready to execute.")
 			return 0
 		}
 		if rf.asJSON {
 			_ = json.NewEncoder(stdout).Encode(ready)
 			return 0
 		}
-		fmt.Fprintf(stdout, "Next ready task: [%s] %s: %s\n", ready.Status, ready.ID, ready.Title)
+		_, _ = fmt.Fprintf(stdout, "Next ready task: [%s] %s: %s\n", ready.Status, ready.ID, ready.Title)
 		if len(ready.OwnerFiles) > 0 {
-			fmt.Fprintf(stdout, "Owner files: %s\n", strings.Join(ready.OwnerFiles, ", "))
+			_, _ = fmt.Fprintf(stdout, "Owner files: %s\n", strings.Join(ready.OwnerFiles, ", "))
 		}
 		return 0
 
 	case "run":
 		if plan == nil {
-			fmt.Fprintf(stdout, "No plan found at %s\n", agent.PlanFilePath(absDir))
+			_, _ = fmt.Fprintf(stdout, "No plan found at %s\n", agent.PlanFilePath(absDir))
 			return 1
 		}
 		vault := newPendingTokenVault(rf.approveToken)
 		engine, _, resolved, _, err := buildEngineBundle(ctx, rf, cfg, vault)
 		if err != nil {
-			fmt.Fprintf(stderr, "engine init error: %v\n", err)
+			_, _ = fmt.Fprintf(stderr, "engine init error: %v\n", err)
 			return 2
 		}
 
@@ -1311,9 +1312,9 @@ func cmdPlan(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 				}
 				switch ev.Type {
 				case "tool_call":
-					fmt.Fprintf(stderr, "  [tool] %s %s\n", ev.ToolName, ev.Arguments)
+					_, _ = fmt.Fprintf(stderr, "  [tool] %s %s\n", ev.ToolName, ev.Arguments)
 				case "risk_blocked":
-					fmt.Fprintf(stderr, "  [risk %s] blocked %s: %s\n", ev.RiskTier, ev.ToolName, ev.Error)
+					_, _ = fmt.Fprintf(stderr, "  [risk %s] blocked %s: %s\n", ev.RiskTier, ev.ToolName, ev.Error)
 				}
 			},
 		})
@@ -1324,7 +1325,7 @@ func cmdPlan(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 					"result": loopResult,
 				})
 			} else {
-				fmt.Fprintf(stderr, "Task execution failed: %v\n", runErr)
+				_, _ = fmt.Fprintf(stderr, "Task execution failed: %v\n", runErr)
 			}
 			return 1
 		}
@@ -1332,7 +1333,7 @@ func cmdPlan(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 			if rf.asJSON {
 				_ = json.NewEncoder(stdout).Encode(agent.TaskOSLoopResult{PlanStatus: plan.Status})
 			} else {
-				fmt.Fprintln(stdout, "No tasks ready to run.")
+				_, _ = fmt.Fprintln(stdout, "No tasks ready to run.")
 			}
 			return 0
 		}
@@ -1342,15 +1343,15 @@ func cmdPlan(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		}
 		for _, executed := range loopResult.ExecutedTasks {
 			if executed.CommitSHA != "" {
-				fmt.Fprintf(stdout, "Executed task %s (%s) [commit %s]: %s\n", executed.ID, executed.Status, executed.CommitSHA[:7], executed.Title)
+				_, _ = fmt.Fprintf(stdout, "Executed task %s (%s) [commit %s]: %s\n", executed.ID, executed.Status, executed.CommitSHA[:7], executed.Title)
 			} else {
-				fmt.Fprintf(stdout, "Executed task %s (%s): %s\n", executed.ID, executed.Status, executed.Title)
+				_, _ = fmt.Fprintf(stdout, "Executed task %s (%s): %s\n", executed.ID, executed.Status, executed.Title)
 			}
 		}
 		return 0
 
 	default:
-		fmt.Fprintf(stderr, "unknown plan subcommand: %s. Valid subcommands: next, run, status\n", sub)
+		_, _ = fmt.Fprintf(stderr, "unknown plan subcommand: %s. Valid subcommands: next, run, status\n", sub)
 		return 2
 	}
 }

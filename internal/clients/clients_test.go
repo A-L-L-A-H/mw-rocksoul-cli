@@ -425,7 +425,7 @@ func TestAnthropicAdapterTransport(t *testing.T) {
 	if err != nil {
 		t.Fatalf("AnthropicAdapter Post: %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	var decoded struct {
 		Choices []struct {

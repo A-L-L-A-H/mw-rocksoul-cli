@@ -84,6 +84,7 @@ func initC24PlanRepo(t *testing.T) string {
 	workDir := t.TempDir()
 	for _, args := range [][]string{
 		{"init"},
+		{"config", "core.hooksPath", ".git/hooks"},
 		{"config", "user.email", "c24@rocksoul.local"},
 		{"config", "user.name", "Rocksoul C24"},
 	} {

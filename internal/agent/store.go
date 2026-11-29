@@ -324,7 +324,7 @@ func (f *JSONFileStore) flush() error {
 	if err != nil {
 		return fmt.Errorf("marshal session store: %w", err)
 	}
-	if err := os.MkdirAll(filepath.Dir(f.filePath), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(f.filePath), 0o750); err != nil {
 		return fmt.Errorf("create session store dir: %w", err)
 	}
 	tmpPath := f.filePath + ".tmp"

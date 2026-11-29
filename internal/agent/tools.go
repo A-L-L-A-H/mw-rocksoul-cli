@@ -469,7 +469,7 @@ func executeReadFile(workDir, targetPath string, startLine, endLine int) (string
 		return "", fmt.Errorf("%s exceeds max readable size (%d bytes)", targetPath, maxReadFileBytes)
 	}
 
-	rawBytes, err := os.ReadFile(safePath)
+	rawBytes, err := os.ReadFile(safePath) //nolint:gosec
 	if err != nil {
 		return "", fmt.Errorf("read %s: %w", targetPath, err)
 	}
@@ -529,10 +529,10 @@ func executeWriteFile(workDir, targetPath, content string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if err := os.MkdirAll(filepath.Dir(safePath), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(safePath), 0o750); err != nil {
 		return "", fmt.Errorf("create parent directories: %w", err)
 	}
-	if err := os.WriteFile(safePath, []byte(content), 0o644); err != nil {
+	if err := os.WriteFile(safePath, []byte(content), 0o600); err != nil {
 		return "", fmt.Errorf("write %s: %w", targetPath, err)
 	}
 
@@ -558,7 +558,7 @@ func executeEditFile(workDir, targetPath, target, replacement string) (string, e
 	if err != nil {
 		return "", err
 	}
-	rawBytes, err := os.ReadFile(safePath)
+	rawBytes, err := os.ReadFile(safePath) //nolint:gosec
 	if err != nil {
 		return "", fmt.Errorf("read %s: %w", targetPath, err)
 	}
@@ -587,7 +587,7 @@ func executeEditFile(workDir, targetPath, target, replacement string) (string, e
 
 	matchIdx := strings.Index(originalText, effectiveTarget)
 	updatedText := originalText[:matchIdx] + effectiveReplacement + originalText[matchIdx+len(effectiveTarget):]
-	if err := os.WriteFile(safePath, []byte(updatedText), 0o644); err != nil {
+	if err := os.WriteFile(safePath, []byte(updatedText), 0o600); err != nil { //nolint:gosec
 		return "", fmt.Errorf("write edited %s: %w", relDisplay, err)
 	}
 
@@ -624,7 +624,7 @@ func buildUnifiedSnippet(relPath, originalText, updatedText string, matchIdx int
 	}
 
 	afterStart := startLine + len(newLines)
-	for offset := 0; offset < 2; offset++ {
+	for offset := range 2 {
 		lineNo := afterStart + offset
 		if lineNo >= 1 && lineNo <= len(allNewLines) {
 			fmt.Fprintf(&diffBuf, " %s\n", allNewLines[lineNo-1])
@@ -774,11 +774,11 @@ func executeGrepSearch(ctx context.Context, workDir, pattern, targetPath string,
 		if statErr != nil || info.IsDir() || info.Size() > maxGrepFileBytes {
 			return nil
 		}
-		fileHandle, openErr := os.Open(filePath)
+		fileHandle, openErr := os.Open(filePath) //nolint:gosec
 		if openErr != nil {
 			return nil
 		}
-		defer fileHandle.Close()
+		defer func() { _ = fileHandle.Close() }()
 
 		probeBuf := make([]byte, 512)
 		probeLen, _ := fileHandle.Read(probeBuf)
@@ -863,9 +863,9 @@ func executeRunShell(ctx context.Context, workDir, command string, timeoutSec in
 
 	var cmd *exec.Cmd
 	if runtime.GOOS == "windows" {
-		cmd = exec.CommandContext(cmdCtx, "powershell", "-NoProfile", "-NonInteractive", "-Command", trimmedCmd)
+		cmd = exec.CommandContext(cmdCtx, "powershell", "-NoProfile", "-NonInteractive", "-Command", trimmedCmd) //nolint:gosec
 	} else {
-		cmd = exec.CommandContext(cmdCtx, "sh", "-c", trimmedCmd)
+		cmd = exec.CommandContext(cmdCtx, "sh", "-c", trimmedCmd) //nolint:gosec
 	}
 	cmd.Dir = safeWorkDir
 
@@ -939,7 +939,7 @@ func looksBinary(sample []byte) bool {
 	if checkLen > 512 {
 		checkLen = 512
 	}
-	for idx := 0; idx < checkLen; idx++ {
+	for idx := range checkLen {
 		if sample[idx] == 0 {
 			return true
 		}

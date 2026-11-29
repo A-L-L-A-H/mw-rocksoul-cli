@@ -59,7 +59,7 @@ func RunDiagnostics(ctx context.Context, workDir, editedFile string) (Diagnostic
 	}
 	runCtx, cancel := context.WithTimeout(ctx, diagnosticsTimeout)
 	defer cancel()
-	cmd := exec.CommandContext(runCtx, name, args...)
+	cmd := exec.CommandContext(runCtx, name, args...) //nolint:gosec
 	cmd.Dir = workDir
 	var sink limitedBuffer
 	cmd.Stdout = &sink
