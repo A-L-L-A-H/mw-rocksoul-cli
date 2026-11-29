@@ -116,11 +116,17 @@ func initGitTestRepo(t *testing.T, dir string) {
 	t.Helper()
 	run := func(args ...string) {
 		cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
+		cmd.Env = append(os.Environ(),
+			"GIT_CONFIG_NOSYSTEM=1",
+			"HOME="+dir,
+			"XDG_CONFIG_HOME="+filepath.Join(dir, ".config"),
+		)
 		if out, err := cmd.CombinedOutput(); err != nil {
 			t.Fatalf("git %v failed: %v\n%s", args, err, string(out))
 		}
 	}
 	run("init")
+	run("config", "core.autocrlf", "false")
 	run("config", "user.email", "test@rocksoul.local")
 	run("config", "user.name", "Rocksoul Test")
 	if err := os.WriteFile(filepath.Join(dir, "README.md"), []byte("init\n"), 0o644); err != nil {
@@ -131,7 +137,17 @@ func initGitTestRepo(t *testing.T, dir string) {
 }
 
 func TestTaskOSLoopSequentialVerifyAndPathScopedCommit(t *testing.T) {
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	t.Setenv("GIT_AUTHOR_NAME", "Rocksoul Test")
+	t.Setenv("GIT_AUTHOR_EMAIL", "test@rocksoul.local")
+	t.Setenv("GIT_COMMITTER_NAME", "Rocksoul Test")
+	t.Setenv("GIT_COMMITTER_EMAIL", "test@rocksoul.local")
+	t.Setenv("GIT_CONFIG_COUNT", "1")
+	t.Setenv("GIT_CONFIG_KEY_0", "core.autocrlf")
+	t.Setenv("GIT_CONFIG_VALUE_0", "false")
 	tmpDir := t.TempDir()
+	t.Setenv("HOME", tmpDir)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(tmpDir, ".config"))
 	initGitTestRepo(t, tmpDir)
 
 	// Unrelated dirty file outside any task's OwnerFiles MUST NOT be committed.
@@ -217,7 +233,17 @@ func TestTaskOSLoopSequentialVerifyAndPathScopedCommit(t *testing.T) {
 }
 
 func TestTaskOSLoopVerifyFailureStopsAndSkipsCommit(t *testing.T) {
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	t.Setenv("GIT_AUTHOR_NAME", "Rocksoul Test")
+	t.Setenv("GIT_AUTHOR_EMAIL", "test@rocksoul.local")
+	t.Setenv("GIT_COMMITTER_NAME", "Rocksoul Test")
+	t.Setenv("GIT_COMMITTER_EMAIL", "test@rocksoul.local")
+	t.Setenv("GIT_CONFIG_COUNT", "1")
+	t.Setenv("GIT_CONFIG_KEY_0", "core.autocrlf")
+	t.Setenv("GIT_CONFIG_VALUE_0", "false")
 	tmpDir := t.TempDir()
+	t.Setenv("HOME", tmpDir)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(tmpDir, ".config"))
 	initGitTestRepo(t, tmpDir)
 
 	plan := &TaskOSPlan{

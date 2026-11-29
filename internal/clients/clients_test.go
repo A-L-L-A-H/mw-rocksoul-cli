@@ -14,6 +14,79 @@ import (
 	"testing"
 )
 
+func TestClientHealthAndPathHelpersCoverage(t *testing.T) {
+	healthSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"status":"ok"}`))
+	}))
+	defer healthSrv.Close()
+
+	ctx := context.Background()
+	if h, err := NewMCPClient(healthSrv.URL, "", healthSrv.Client()).Health(ctx); err != nil || h.Status != "ok" {
+		t.Fatalf("MCP.Health: %+v err=%v", h, err)
+	}
+	if h, err := NewSandboxClient(healthSrv.URL, "", healthSrv.Client()).Health(ctx); err != nil || h.Status != "ok" {
+		t.Fatalf("Sandbox.Health: %+v err=%v", h, err)
+	}
+	if h, err := NewRIDClient(healthSrv.URL, healthSrv.Client()).Health(ctx); err != nil || h.Status != "ok" {
+		t.Fatalf("RID.Health: %+v err=%v", h, err)
+	}
+}
+
+func TestEndpointAndTokenPathHelpersCoverage(t *testing.T) {
+	home := filepath.Join(t.TempDir(), "home")
+	configPath := filepath.Join(t.TempDir(), "config.json")
+	tokenPath := filepath.Join(t.TempDir(), "token.json")
+	t.Setenv("ROCKSOUL_HOME", home)
+	t.Setenv("ROCKSOUL_CONFIG_PATH", configPath)
+	t.Setenv("ROCKSOUL_TOKEN_PATH", tokenPath)
+	t.Setenv("ROCKSOUL_GATEWAY_URL", "gw.example/")
+	t.Setenv("ROCKSOUL_CORE_URL", "core.example/")
+	t.Setenv("ROCKSOUL_MCP_URL", "mcp.example/")
+	t.Setenv("ROCKSOUL_SANDBOX_URL", "sandbox.example/")
+	t.Setenv("ROCKSOUL_RID_URL", "rid.example/")
+	t.Setenv("MW_RID_URL", "unused.example/")
+	t.Setenv("OLLAMA_HOST", "ollama.example/")
+
+	endpoints := ResolveEndpoints(UserConfig{
+		GatewayURL: "cfg-gw.example",
+		CoreURL:    "cfg-core.example",
+		MCPURL:     "cfg-mcp.example",
+		SandboxURL: "cfg-sandbox.example",
+		RIDURL:     "cfg-rid.example",
+		OllamaURL:  "cfg-ollama.example",
+	})
+	want := Endpoints{
+		Gateway: "http://gw.example",
+		Core:    "http://core.example",
+		MCP:     "http://mcp.example",
+		Sandbox: "http://sandbox.example",
+		RID:     "http://rid.example",
+		Ollama:  "http://ollama.example",
+	}
+	if endpoints != want {
+		t.Fatalf("ResolveEndpoints() = %+v, want %+v", endpoints, want)
+	}
+	if got := RocksoulHomeDir(); got != home {
+		t.Fatalf("RocksoulHomeDir() = %q, want %q", got, home)
+	}
+	if got := DefaultConfigPath(); got != configPath {
+		t.Fatalf("DefaultConfigPath() = %q, want %q", got, configPath)
+	}
+	if got := DefaultTokenPath(); got != tokenPath {
+		t.Fatalf("DefaultTokenPath() = %q, want %q", got, tokenPath)
+	}
+	if got := MaskToken("   "); got != "(none)" {
+		t.Fatalf("MaskToken(empty) = %q", got)
+	}
+	if got := MaskToken("abcd"); got != "ab..." {
+		t.Fatalf("MaskToken(short) = %q", got)
+	}
+	if got := MaskToken("abcdefghijklmnop"); got != "abcdef...mnop" {
+		t.Fatalf("MaskToken(long) = %q", got)
+	}
+}
+
 func TestGatewayCoreMCPSandboxClients(t *testing.T) {
 	// 1. Gateway mock (:4510)
 	gwSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -425,7 +498,7 @@ func TestAnthropicAdapterTransport(t *testing.T) {
 	if err != nil {
 		t.Fatalf("AnthropicAdapter Post: %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	var decoded struct {
 		Choices []struct {

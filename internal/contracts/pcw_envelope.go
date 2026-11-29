@@ -28,21 +28,21 @@ type PcwCheckEvidence struct {
 // PcwEnvelope is the Proof-Carrying Work (pcw/v1) attestation envelope verified
 // by mw-rocksoul-core (/v1/pcw/verify).
 type PcwEnvelope struct {
-	SchemaVersion     string             `json:"schemaVersion"`
-	EnvelopeID        string             `json:"envelopeId"`
-	TaskID            string             `json:"taskId"`
-	ProducerAgentID   string             `json:"producerAgentId"`
-	ReviewerAgentID   string             `json:"reviewerAgentId,omitempty"`
-	RiskTier          RiskTier           `json:"riskTier"`
-	ParentProofHashes []string           `json:"parentProofHashes"`
+	SchemaVersion     string              `json:"schemaVersion"`
+	EnvelopeID        string              `json:"envelopeId"`
+	TaskID            string              `json:"taskId"`
+	ProducerAgentID   string              `json:"producerAgentId"`
+	ReviewerAgentID   string              `json:"reviewerAgentId,omitempty"`
+	RiskTier          RiskTier            `json:"riskTier"`
+	ParentProofHashes []string            `json:"parentProofHashes"`
 	Artifacts         []PcwArtifactRecord `json:"artifacts"`
-	Checks            []PcwCheckEvidence `json:"checks"`
-	ChangedFiles      []string           `json:"changedFiles,omitempty"`
-	ProducedAt        string             `json:"producedAt"`
-	ExpiresAt         string             `json:"expiresAt,omitempty"`
-	Metadata          map[string]any     `json:"metadata,omitempty"`
-	MerkleRoot        string             `json:"merkleRoot"`
-	EnvelopeSHA256    string             `json:"envelopeSha256"`
+	Checks            []PcwCheckEvidence  `json:"checks"`
+	ChangedFiles      []string            `json:"changedFiles,omitempty"`
+	ProducedAt        string              `json:"producedAt"`
+	ExpiresAt         string              `json:"expiresAt,omitempty"`
+	Metadata          map[string]any      `json:"metadata,omitempty"`
+	MerkleRoot        string              `json:"merkleRoot"`
+	EnvelopeSHA256    string              `json:"envelopeSha256"`
 }
 
 // Validate verifies pcw/v1 structure, digests, artifact uniqueness, and check/reviewer rules.

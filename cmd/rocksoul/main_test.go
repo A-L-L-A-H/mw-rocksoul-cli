@@ -209,6 +209,7 @@ func TestPlanRunLoopAndCommitSubcommand(t *testing.T) {
 	workDir := t.TempDir()
 	for _, args := range [][]string{
 		{"init"},
+		{"config", "core.hooksPath", ".git/hooks"},
 		{"config", "user.email", "cli@rocksoul.local"},
 		{"config", "user.name", "Rocksoul CLI"},
 	} {

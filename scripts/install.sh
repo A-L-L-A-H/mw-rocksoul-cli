@@ -119,9 +119,9 @@ verify_sha256() {
   local expected=""
   expected="$(awk -v name="$artifact_name" '
     {
-      gsub(/^\*/, "", $2);
-      sub(/^\.\//, "", $2);
-      if ($2 == name) { print tolower($1); exit }
+        gsub(/^\*/, "", $2);
+        sub(/^\.\//, "", $2);
+        if ($2 == name) { print tolower($1); exit }
     }
   ' "$checksums_file")"
 
@@ -259,6 +259,6 @@ case ":${PATH}:" in
   *":${INSTALL_DIR}:"*) ;;
   *)
     echo "Note: add ${INSTALL_DIR} to your PATH:"
-    echo "  export PATH=\"${INSTALL_DIR}:\$PATH\""
+    echo "  export PATH=\"${INSTALL_DIR}:$PATH\""
     ;;
 esac

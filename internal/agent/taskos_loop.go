@@ -72,10 +72,10 @@ func PlanFilePath(workDir string) string {
 // LoadPlan loads .plan/plan.json if it exists.
 func LoadPlan(workDir string) (*TaskOSPlan, error) {
 	p := PlanFilePath(workDir)
-	data, err := os.ReadFile(p)
+	data, err := os.ReadFile(p) //nolint:gosec
 	if err != nil {
 		if os.IsNotExist(err) {
-			return nil, nil
+			return nil, nil //nolint:nilnil
 		}
 		return nil, fmt.Errorf("read plan: %w", err)
 	}
@@ -89,7 +89,7 @@ func LoadPlan(workDir string) (*TaskOSPlan, error) {
 // SavePlan writes .plan/plan.json atomically.
 func SavePlan(workDir string, plan *TaskOSPlan) error {
 	dir := filepath.Join(workDir, ".plan")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return fmt.Errorf("mkdir .plan: %w", err)
 	}
 	plan.UpdatedAt = time.Now().UTC()
@@ -99,7 +99,7 @@ func SavePlan(workDir string, plan *TaskOSPlan) error {
 	}
 	target := PlanFilePath(workDir)
 	tmp := target + ".tmp"
-	if err := os.WriteFile(tmp, append(data, '\n'), 0o644); err != nil {
+	if err := os.WriteFile(tmp, append(data, '\n'), 0o600); err != nil {
 		return fmt.Errorf("write temp plan: %w", err)
 	}
 	if err := os.Rename(tmp, target); err != nil {
@@ -185,7 +185,7 @@ func RunTaskOSLoopWithOptions(ctx context.Context, engine *Engine, workDir strin
 		}
 	}
 
-	for count := 0; count < maxTasks; count++ {
+	for range maxTasks {
 		if err := ctx.Err(); err != nil {
 			return result, err
 		}
@@ -304,14 +304,14 @@ func verifyMicroTask(ctx context.Context, workDir string, task *TaskOSMicroTask,
 	}
 	var cmd *exec.Cmd
 	if runtime.GOOS == "windows" {
-		cmd = exec.CommandContext(ctx, "cmd", "/C", verifyCmd)
+		cmd = exec.CommandContext(ctx, "cmd", "/C", verifyCmd) //nolint:gosec
 	} else {
-		cmd = exec.CommandContext(ctx, "sh", "-c", verifyCmd)
+		cmd = exec.CommandContext(ctx, "sh", "-c", verifyCmd) //nolint:gosec
 	}
 	cmd.Dir = workDir
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		return fmt.Errorf("command %q exited with %v: %s", verifyCmd, err, strings.TrimSpace(string(out)))
+		return fmt.Errorf("command %q exited with %w: %s", verifyCmd, err, strings.TrimSpace(string(out)))
 	}
 	return nil
 }
@@ -319,7 +319,7 @@ func verifyMicroTask(ctx context.Context, workDir string, task *TaskOSMicroTask,
 // commitTaskScopedChanges stages and commits ONLY dirty/untracked paths owned by task.OwnerFiles
 // (or non-protected workspace changes excluding .plan/plan.json when OwnerFiles is empty).
 func commitTaskScopedChanges(ctx context.Context, workDir string, task *TaskOSMicroTask) (string, error) {
-	check := exec.CommandContext(ctx, "git", "-C", workDir, "rev-parse", "--is-inside-work-tree")
+	check := exec.CommandContext(ctx, "git", "-C", workDir, "rev-parse", "--is-inside-work-tree") //nolint:gosec
 	if out, err := check.CombinedOutput(); err != nil {
 		return "", fmt.Errorf("not a git repository (%s): %w", strings.TrimSpace(string(out)), err)
 	}
@@ -338,14 +338,14 @@ func commitTaskScopedChanges(ctx context.Context, workDir string, task *TaskOSMi
 	}
 
 	addArgs := append([]string{"-C", workDir, "add", "-A", "--"}, scoped...)
-	addCmd := exec.CommandContext(ctx, "git", addArgs...)
+	addCmd := exec.CommandContext(ctx, "git", addArgs...) //nolint:gosec
 	if out, err := addCmd.CombinedOutput(); err != nil {
 		return "", fmt.Errorf("git add: %s: %w", strings.TrimSpace(string(out)), err)
 	}
 
 	// Check if anything in scoped paths is actually staged relative to HEAD/index.
 	diffArgs := append([]string{"-C", workDir, "diff", "--cached", "--quiet", "--"}, scoped...)
-	diffCmd := exec.CommandContext(ctx, "git", diffArgs...)
+	diffCmd := exec.CommandContext(ctx, "git", diffArgs...) //nolint:gosec
 	if err := diffCmd.Run(); err == nil {
 		return "", nil
 	}
@@ -355,12 +355,12 @@ func commitTaskScopedChanges(ctx context.Context, workDir string, task *TaskOSMi
 		msg = fmt.Sprintf("plan(%s): complete micro-task", task.ID)
 	}
 	commitArgs := append([]string{"-C", workDir, "commit", "--only", "-m", msg, "--"}, scoped...)
-	commitCmd := exec.CommandContext(ctx, "git", commitArgs...)
+	commitCmd := exec.CommandContext(ctx, "git", commitArgs...) //nolint:gosec
 	if out, err := commitCmd.CombinedOutput(); err != nil {
 		return "", fmt.Errorf("git commit: %s: %w", strings.TrimSpace(string(out)), err)
 	}
 
-	shaCmd := exec.CommandContext(ctx, "git", "-C", workDir, "rev-parse", "HEAD")
+	shaCmd := exec.CommandContext(ctx, "git", "-C", workDir, "rev-parse", "HEAD") //nolint:gosec
 	shaOut, err := shaCmd.Output()
 	if err != nil {
 		return "", fmt.Errorf("git rev-parse HEAD: %w", err)
@@ -369,7 +369,7 @@ func commitTaskScopedChanges(ctx context.Context, workDir string, task *TaskOSMi
 }
 
 func listDirtyGitPaths(ctx context.Context, workDir string) ([]string, error) {
-	cmd := exec.CommandContext(ctx, "git", "-C", workDir, "status", "--porcelain=v1", "-z", "-uall")
+	cmd := exec.CommandContext(ctx, "git", "-C", workDir, "status", "--porcelain=v1", "-z", "-uall") //nolint:gosec
 	out, err := cmd.Output()
 	if err != nil {
 		return nil, fmt.Errorf("git status: %w", err)

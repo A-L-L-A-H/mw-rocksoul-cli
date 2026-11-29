@@ -104,7 +104,7 @@ func ProbeEndpoint(ctx context.Context, httpClient *http.Client, name, probeURL 
 	if err != nil {
 		return ProbeResult{Name: name, URL: probeURL, LatencyMS: latency, Error: err.Error()}
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	bodyBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
 	healthy := resp.StatusCode >= 200 && resp.StatusCode < 300
 	detail := strings.TrimSpace(string(bodyBytes))
@@ -165,7 +165,7 @@ func doJSONRequest(
 	if err != nil {
 		return nil, fmt.Errorf("%s %s: %w", method, fullURL, err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	rawBody, err := io.ReadAll(io.LimitReader(resp.Body, 8*1024*1024))
 	if err != nil {
@@ -740,7 +740,7 @@ func (c *RIDClient) ExchangeCode(ctx context.Context, tokenEndpoint string, req 
 	if err != nil {
 		return TokenSet{}, fmt.Errorf("token exchange failed: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	rawBody, err := io.ReadAll(io.LimitReader(resp.Body, 1024*1024))
 	if err != nil {
@@ -784,7 +784,7 @@ func SaveTokenSet(tokenPath string, tok TokenSet) error {
 	if err := os.MkdirAll(filepath.Dir(tokenPath), 0o700); err != nil {
 		return fmt.Errorf("create token dir: %w", err)
 	}
-	encoded, err := json.MarshalIndent(tok, "", "  ")
+	encoded, err := json.MarshalIndent(tok, "", "  ") //nolint:gosec
 	if err != nil {
 		return fmt.Errorf("marshal token set: %w", err)
 	}
@@ -804,7 +804,7 @@ func LoadTokenSet(tokenPath string) (TokenSet, error) {
 	if strings.TrimSpace(tokenPath) == "" {
 		tokenPath = DefaultTokenPath()
 	}
-	raw, err := os.ReadFile(tokenPath)
+	raw, err := os.ReadFile(tokenPath) //nolint:gosec
 	if err != nil {
 		return TokenSet{}, err
 	}

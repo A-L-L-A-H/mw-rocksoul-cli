@@ -59,7 +59,7 @@ func LoadUserConfig(configPath string) (UserConfig, error) {
 	if strings.TrimSpace(configPath) == "" {
 		configPath = DefaultConfigPath()
 	}
-	raw, err := os.ReadFile(configPath)
+	raw, err := os.ReadFile(configPath) //nolint:gosec
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return cfg, nil

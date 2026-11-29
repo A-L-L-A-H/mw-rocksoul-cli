@@ -46,7 +46,7 @@ func TestRequestPocketApproval(t *testing.T) {
 			t.Fatalf("unexpected request %s %s", r.Method, r.URL.Path)
 		}
 		w.Header().Set("Content-Type", "application/json")
-		w.Write([]byte(`{"status":"pending"}`))
+		_, _ = w.Write([]byte(`{"status":"pending"}`))
 	}))
 	defer srv.Close()
 
@@ -68,9 +68,9 @@ func TestPollPocketApproval(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		if call == 0 {
-			w.Write([]byte(`{"status":"pending"}`))
+			_, _ = w.Write([]byte(`{"status":"pending"}`))
 		} else {
-			w.Write([]byte(`{"status":"approved"}`))
+			_, _ = w.Write([]byte(`{"status":"approved"}`))
 		}
 		call++
 	}))
@@ -179,7 +179,7 @@ func TestMobileApprovalBridgeNtfyAndTelegramSingleUseNonceAndExpiryFailClosed(t 
 	if err != nil || unauthResp.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("expected 401 without callback token, got err=%v code=%d", err, unauthResp.StatusCode)
 	}
-	unauthResp.Body.Close()
+	unauthResp.Body.Close() // nolint:errcheck
 
 	// Tampered signature must fail closed with 403 and NOT consume the nonce.
 	badSigURL := strings.Replace(ch1.ApproveURL, ch1.ApproveURL[len(ch1.ApproveURL)-6:], "000000", 1)
@@ -189,7 +189,7 @@ func TestMobileApprovalBridgeNtfyAndTelegramSingleUseNonceAndExpiryFailClosed(t 
 	if err != nil || badResp.StatusCode != http.StatusForbidden {
 		t.Fatalf("expected 403 on bad signature, got err=%v code=%d", err, badResp.StatusCode)
 	}
-	badResp.Body.Close()
+	badResp.Body.Close() // nolint:errcheck
 
 	// Valid callback approves once and mints a working single-use R4 RiskGate token.
 	okReq, _ := http.NewRequest(http.MethodPost, strings.Replace(ch1.ApproveURL, "http://127.0.0.1:4598", srv.URL, 1), nil)
@@ -198,7 +198,7 @@ func TestMobileApprovalBridgeNtfyAndTelegramSingleUseNonceAndExpiryFailClosed(t 
 	if err != nil || okResp.StatusCode != http.StatusOK {
 		t.Fatalf("expected 200 on valid approval callback, got err=%v code=%d", err, okResp.StatusCode)
 	}
-	okResp.Body.Close()
+	okResp.Body.Close() // nolint:errcheck
 
 	waitRes, err := bridge.WaitForChallenge(context.Background(), ch1.ChallengeID)
 	if err != nil || waitRes.Status != "approved" || !strings.HasPrefix(waitRes.ApprovalToken, "rsk_") {
@@ -216,7 +216,7 @@ func TestMobileApprovalBridgeNtfyAndTelegramSingleUseNonceAndExpiryFailClosed(t 
 	if err != nil || replayResp.StatusCode != http.StatusConflict {
 		t.Fatalf("expected 409 on replayed nonce, got err=%v code=%d", err, replayResp.StatusCode)
 	}
-	replayResp.Body.Close()
+	replayResp.Body.Close() // nolint:errcheck
 
 	// 2. R3 challenge over Telegram inline keyboard webhook callback_query.
 	r3Action := risk.Action{Tool: "run_shell", Command: "git push origin feature"}
@@ -241,7 +241,7 @@ func TestMobileApprovalBridgeNtfyAndTelegramSingleUseNonceAndExpiryFailClosed(t 
 	if err != nil || tgResp.StatusCode != http.StatusOK {
 		t.Fatalf("expected 200 from telegram webhook, got err=%v code=%d", err, tgResp.StatusCode)
 	}
-	tgResp.Body.Close()
+	tgResp.Body.Close() // nolint:errcheck
 
 	res2, err := bridge.WaitForChallenge(context.Background(), ch2.ChallengeID)
 	if err != nil || res2.Status != "approved" || res2.ApprovalToken == "" {
@@ -260,7 +260,7 @@ func TestMobileApprovalBridgeNtfyAndTelegramSingleUseNonceAndExpiryFailClosed(t 
 	if err != nil || expResp.StatusCode != http.StatusGone {
 		t.Fatalf("expected 410 Gone on expired challenge callback, got err=%v code=%d", err, expResp.StatusCode)
 	}
-	expResp.Body.Close()
+	expResp.Body.Close() // nolint:errcheck
 
 	_, waitExpErr := bridge.WaitForChallenge(context.Background(), ch3.ChallengeID)
 	if !errors.Is(waitExpErr, ErrChallengeExpired) {

@@ -1014,7 +1014,7 @@ func (e *Engine) callGatewayCompletion(
 	if err != nil {
 		return parsedAssistantTurn{}, MessageMeta{}, fmt.Errorf("gateway request failed: %w", err)
 	}
-	defer httpResp.Body.Close()
+	defer func() { _ = httpResp.Body.Close() }()
 
 	respBody, readErr := io.ReadAll(io.LimitReader(httpResp.Body, 16*1024*1024))
 	if readErr != nil {
