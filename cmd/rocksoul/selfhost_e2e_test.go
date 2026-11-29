@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/A-L-L-A-H/mw-rocksoul-cli/internal/agent"
@@ -84,6 +85,7 @@ func initC24PlanRepo(t *testing.T) string {
 	workDir := t.TempDir()
 	for _, args := range [][]string{
 		{"init"},
+		{"config", "core.hooksPath", ".git/hooks"},
 		{"config", "user.email", "c24@rocksoul.local"},
 		{"config", "user.name", "Rocksoul C24"},
 	} {
@@ -156,12 +158,13 @@ func TestC24SelfHostPlanRunLoopCommit(t *testing.T) {
 	}
 }
 
-func startC24ReleaseServer(t *testing.T, artifactName string, payload []byte, checksum *string) *httptest.Server {
+func startC24ReleaseServer(t *testing.T, artifactName string, payload []byte, checksum *atomic.Value) *httptest.Server {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/checksums.txt":
-			_, _ = fmt.Fprintf(w, "%s  %s\n", *checksum, artifactName)
+			sum, _ := checksum.Load().(string)
+			_, _ = fmt.Fprintf(w, "%s  %s\n", sum, artifactName)
 		case "/" + artifactName:
 			_, _ = w.Write(payload)
 		default:
@@ -188,7 +191,8 @@ func TestC24SelfHostInstallScriptSHA256(t *testing.T) {
 	artifactName := fmt.Sprintf("rocksoul-%s-%s%s", runtime.GOOS, runtime.GOARCH, ext)
 	payload := []byte("#!/bin/sh\necho rocksoul-v1.0.0\n")
 	sum := sha256.Sum256(payload)
-	serveChecksum := hex.EncodeToString(sum[:])
+	var serveChecksum atomic.Value
+	serveChecksum.Store(hex.EncodeToString(sum[:]))
 	releaseSrv := startC24ReleaseServer(t, artifactName, payload, &serveChecksum)
 
 	runInstall := func(dir string) ([]byte, error) {
@@ -207,7 +211,7 @@ func TestC24SelfHostInstallScriptSHA256(t *testing.T) {
 		t.Fatalf("installed binary mismatch: err=%v", err)
 	}
 
-	serveChecksum = strings.Repeat("0", 64)
+	serveChecksum.Store(strings.Repeat("0", 64))
 	badDir := t.TempDir()
 	badOut, err := runInstall(badDir)
 	if err == nil || !strings.Contains(string(badOut), "SHA-256 mismatch") {

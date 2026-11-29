@@ -159,11 +159,11 @@ func extractFileSymbols(absPath, relPath, lang, lowerNeedle string) []WorkspaceS
 		return nil
 	}
 
-	fileHandle, err := os.Open(absPath)
+	fileHandle, err := os.Open(absPath) //nolint:gosec
 	if err != nil {
 		return nil
 	}
-	defer fileHandle.Close()
+	defer func() { _ = fileHandle.Close() }()
 
 	var symbols []WorkspaceSymbol
 	scanner := bufio.NewScanner(fileHandle)

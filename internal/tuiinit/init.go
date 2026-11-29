@@ -127,10 +127,10 @@ func Generate(opts Options) ([]GeneratedFile, error) {
 				return nil, fmt.Errorf("file already exists: %s (pass --force to overwrite)", fullPath)
 			}
 		}
-		if err := os.MkdirAll(filepath.Dir(fullPath), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(fullPath), 0o750); err != nil {
 			return nil, fmt.Errorf("create parent dir for %s: %w", fullPath, err)
 		}
-		if err := os.WriteFile(fullPath, content, 0o644); err != nil {
+		if err := os.WriteFile(fullPath, content, 0o600); err != nil {
 			return nil, fmt.Errorf("write %s: %w", fullPath, err)
 		}
 		results = append(results, GeneratedFile{
@@ -155,7 +155,7 @@ func renderOpenCodeConfig(gatewayV1, mcpURL, coreURL, model string) ([]byte, err
 			"rocksoul": map[string]any{
 				"npm":  "@ai-sdk/openai-compatible",
 				"name": "Rocksoul Gateway",
-				"options": map[string]any{
+				"options": map[string]any{ //nolint:gosec
 					"baseURL": gatewayV1,
 					"apiKey":  "{env:ROCKSOUL_TOKEN}",
 					"headers": map[string]string{

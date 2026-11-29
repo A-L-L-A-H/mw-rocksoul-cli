@@ -231,7 +231,7 @@ func probeOllamaModel(ctx context.Context, client *http.Client, baseURL string) 
 	if err != nil {
 		return "", false
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return "", false
 	}

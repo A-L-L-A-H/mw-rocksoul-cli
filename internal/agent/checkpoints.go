@@ -37,7 +37,7 @@ func checkpointRoot(workDir string) (string, error) {
 }
 
 func workspaceFiles(ctx context.Context, workDir string) ([]string, error) {
-	cmd := exec.CommandContext(ctx, "git", "-C", workDir, "ls-files", "-co", "--exclude-standard", "-z")
+	cmd := exec.CommandContext(ctx, "git", "-C", workDir, "ls-files", "-co", "--exclude-standard", "-z") //nolint:gosec
 	out, err := cmd.Output()
 	if err != nil {
 		return nil, fmt.Errorf("git ls-files: %w", err)
@@ -68,7 +68,7 @@ func CreateCheckpoint(ctx context.Context, workDir, label string) (Checkpoint, e
 	now := time.Now().UTC()
 	checkpoint := Checkpoint{ID: now.Format("20060102T150405.000000000"), Label: label, CreatedAt: now}
 	snapDir := filepath.Join(root, checkpoint.ID, "files")
-	if err := os.MkdirAll(snapDir, 0o755); err != nil {
+	if err := os.MkdirAll(snapDir, 0o750); err != nil {
 		return Checkpoint{}, err
 	}
 	for _, rel := range files {
@@ -77,15 +77,15 @@ func CreateCheckpoint(ctx context.Context, workDir, label string) (Checkpoint, e
 		if statErr != nil || !info.Mode().IsRegular() || info.Size() > checkpointMaxFileBytes {
 			continue
 		}
-		content, readErr := os.ReadFile(src)
+		content, readErr := os.ReadFile(src) //nolint:gosec
 		if readErr != nil {
 			continue
 		}
 		dst := filepath.Join(snapDir, rel)
-		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(dst), 0o750); err != nil {
 			return Checkpoint{}, err
 		}
-		if err := os.WriteFile(dst, content, info.Mode().Perm()); err != nil {
+		if err := os.WriteFile(dst, content, info.Mode().Perm()); err != nil { //nolint:gosec
 			return Checkpoint{}, err
 		}
 		checkpoint.Files = append(checkpoint.Files, rel)
@@ -94,7 +94,7 @@ func CreateCheckpoint(ctx context.Context, workDir, label string) (Checkpoint, e
 	if err != nil {
 		return Checkpoint{}, err
 	}
-	if err := os.WriteFile(filepath.Join(root, checkpoint.ID, "manifest.json"), manifest, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, checkpoint.ID, "manifest.json"), manifest, 0o600); err != nil {
 		return Checkpoint{}, err
 	}
 	return checkpoint, nil
@@ -115,7 +115,7 @@ func ListCheckpoints(workDir string) ([]Checkpoint, error) {
 	}
 	var checkpoints []Checkpoint
 	for _, entry := range entries {
-		raw, readErr := os.ReadFile(filepath.Join(root, entry.Name(), "manifest.json"))
+		raw, readErr := os.ReadFile(filepath.Join(root, entry.Name(), "manifest.json")) //nolint:gosec
 		if readErr != nil {
 			continue
 		}
@@ -150,15 +150,15 @@ func RestoreCheckpoint(ctx context.Context, workDir, id string) (Checkpoint, err
 	kept := make(map[string]bool, len(target.Files))
 	for _, rel := range target.Files {
 		kept[rel] = true
-		content, readErr := os.ReadFile(filepath.Join(root, id, "files", rel))
+		content, readErr := os.ReadFile(filepath.Join(root, id, "files", rel)) //nolint:gosec
 		if readErr != nil {
 			return Checkpoint{}, readErr
 		}
 		dst := filepath.Join(workDir, rel)
-		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(dst), 0o750); err != nil {
 			return Checkpoint{}, err
 		}
-		if err := os.WriteFile(dst, content, 0o644); err != nil {
+		if err := os.WriteFile(dst, content, 0o600); err != nil { //nolint:gosec
 			return Checkpoint{}, err
 		}
 	}

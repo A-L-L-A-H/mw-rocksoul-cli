@@ -25,11 +25,11 @@ import (
 )
 
 var (
-	ErrChallengeNotFound    = errors.New("approval challenge not found")
-	ErrChallengeExpired     = errors.New("approval challenge expired (fail-closed)")
-	ErrChallengeAlreadyUsed = errors.New("approval nonce already consumed")
-	ErrChallengeInvalidSig  = errors.New("approval signature or nonce invalid")
-	ErrChallengeDenied      = errors.New("approval denied by operator")
+	ErrChallengeNotFound     = errors.New("approval challenge not found")
+	ErrChallengeExpired      = errors.New("approval challenge expired (fail-closed)")
+	ErrChallengeAlreadyUsed  = errors.New("approval nonce already consumed")
+	ErrChallengeInvalidSig   = errors.New("approval signature or nonce invalid")
+	ErrChallengeDenied       = errors.New("approval denied by operator")
 	ErrChallengeUnauthorized = errors.New("approval callback token invalid")
 )
 
@@ -62,7 +62,7 @@ func RequestPocketApproval(ctx context.Context, httpClient *http.Client, endpoin
 	if err != nil {
 		return nil, fmt.Errorf("do request: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("unexpected status %d", resp.StatusCode)
 	}
@@ -94,7 +94,7 @@ func PollPocketApproval(ctx context.Context, httpClient *http.Client, endpoint, 
 			return nil, fmt.Errorf("poll request: %w", err)
 		}
 		data, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		if resp.StatusCode != http.StatusOK {
 			return nil, fmt.Errorf("poll status %d", resp.StatusCode)
 		}
@@ -184,7 +184,7 @@ func (n *NtfyApprovalTransport) Send(ctx context.Context, prompt ApprovalPrompt)
 	if err != nil {
 		return fmt.Errorf("ntfy send: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode/100 != 2 {
 		return fmt.Errorf("ntfy status %d", resp.StatusCode)
 	}
@@ -256,7 +256,7 @@ func (t *TelegramApprovalTransport) Send(ctx context.Context, prompt ApprovalPro
 	if err != nil {
 		return fmt.Errorf("telegram send: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("telegram status %d", resp.StatusCode)
 	}
