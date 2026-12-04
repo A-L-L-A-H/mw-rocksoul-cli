@@ -6,3 +6,6 @@ bin/
 .env.*
 !.env.example
 .rocksoul/
+.plan/
+test-results/
+*.log
